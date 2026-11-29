@@ -302,3 +302,76 @@ async function medirTamanoTickets(contenedorSelector = "#contenedorTickets58mm")
 }
 
 window.medirTamanoTickets = medirTamanoTickets;
+
+function deslizarCategorias() {
+  const body2 = document.getElementById("body2");
+  if (!body2) return;
+
+  const UMBRAL_X = 60;     // px mínimos de desplazamiento horizontal
+  const RATIO = 1.5;       // el gesto debe ser más horizontal que vertical
+
+  let inicioX = 0;
+  let inicioY = 0;
+  let activo = false;
+
+  // Solo funciona mientras body2 esté visible
+  const body2Visible = () => getComputedStyle(body2).display !== "none";
+
+  function categoriaActual(cats) {
+    const i = cats.findIndex((c) => c.classList.contains("cat-selected"));
+    return i === -1 ? 0 : i;
+  }
+
+  body2.addEventListener(
+    "touchstart",
+    (e) => {
+      // Si el gesto empieza sobre la barra de categorías, se ignora
+      // (ahí el deslizamiento es para mover la barra, no para cambiar de categoría)
+      if (
+        !body2Visible() ||
+        e.touches.length !== 1 ||
+        e.target.closest(".categorias")
+      ) {
+        activo = false;
+        return;
+      }
+      activo = true;
+      inicioX = e.touches[0].clientX;
+      inicioY = e.touches[0].clientY;
+    },
+    { passive: true },
+  );
+
+  body2.addEventListener(
+    "touchend",
+    (e) => {
+      if (!activo || !body2Visible()) return;
+      activo = false;
+
+      const dx = e.changedTouches[0].clientX - inicioX;
+      const dy = e.changedTouches[0].clientY - inicioY;
+
+      if (Math.abs(dx) < UMBRAL_X) return;
+      if (Math.abs(dx) < Math.abs(dy) * RATIO) return;
+
+      const cats = Array.from(document.querySelectorAll(".cat-individual"));
+      if (!cats.length) return;
+
+      const actual = categoriaActual(cats);
+      // deslizar a la izquierda -> siguiente, a la derecha -> anterior
+      const destino = dx < 0 ? actual + 1 : actual - 1;
+
+      if (destino < 0 || destino >= cats.length) return;
+
+      cats[destino].click(); // reutiliza seleccionarMedidas/Botellas/Varios/Cortesias
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    },
+    { passive: true },
+  );
+
+  body2.addEventListener("touchcancel", () => {
+    activo = false;
+  });
+}
+
+document.addEventListener("DOMContentLoaded", deslizarCategorias);
