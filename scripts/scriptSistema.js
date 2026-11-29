@@ -376,4 +376,3 @@ function deslizarCategorias() {
 
 document.addEventListener("DOMContentLoaded", deslizarCategorias);
 
-//asd
